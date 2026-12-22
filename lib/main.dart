@@ -1,53 +1,54 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import './providers/football_provider.dart';
-import './providers/basketball_provider.dart';
-import './providers/formula1_provider.dart';
-import './providers/league_provider.dart';
-import './screens/home_screen.dart';
-import './screens/sport_selection_screen.dart';
-import './screens/live_screen.dart';
+import 'data/repository.dart';
+import 'state/scores_provider.dart';
+import 'ui/home.dart';
+import 'ui/theme.dart';
 
 void main() {
   runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => FootballProvider()),
-        ChangeNotifierProvider(create: (_) => BasketballProvider()),
-        ChangeNotifierProvider(create: (_) => Formula1Provider()),
-        ChangeNotifierProvider(create: (_) => LeagueProvider()),
-      ],
-      child: MyApp(),
+    ChangeNotifierProvider(
+      create: (_) => ScoresProvider(SportsRepository.create())..load(),
+      child: const SportsLiveApp(),
     ),
   );
 }
 
-class MyApp extends StatelessWidget {
+class SportsLiveApp extends StatelessWidget {
+  const SportsLiveApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Deportes en Vivo',
-      theme: ThemeData(
-        primarySwatch: Colors.deepPurple,
-        textTheme: TextTheme(
-          headlineLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
-          bodyLarge: TextStyle(fontSize: 16, color: Colors.black),
-        ),
-        appBarTheme: AppBarTheme(
-          color: Colors.deepPurple,
-          titleTextStyle: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-      ),
-      home: SportSelectionScreen(),
-      routes: {
-        '/live_screen': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-          return LiveScreen(
-            leagueId: args['leagueId'],
-            leagueName: args['leagueName'],
+      title: 'Sports Live',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      // En pantallas anchas (web) la app se muestra con ancho de celular.
+      builder: (context, child) {
+        // ?video=1: dibuja la app al doble de tamaño (para grabar demos nítidas).
+        if (Uri.base.queryParameters['video'] == '1') {
+          final size = MediaQuery.sizeOf(context) / 2;
+          return Transform.scale(
+            scale: 2,
+            alignment: Alignment.topLeft,
+            child: OverflowBox(
+              alignment: Alignment.topLeft,
+              minWidth: size.width,
+              maxWidth: size.width,
+              minHeight: size.height,
+              maxHeight: size.height,
+              child: MediaQuery(data: MediaQuery.of(context).copyWith(size: size), child: child!),
+            ),
           );
-        },
+        }
+        return ColoredBox(
+          color: const Color(0xFF07080B),
+          child: Center(
+            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 480), child: child),
+          ),
+        );
       },
+      home: const HomeScreen(),
     );
   }
 }
